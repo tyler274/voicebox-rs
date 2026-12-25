@@ -1,0 +1,27 @@
+# Build outputs
+target/
+
+# Audio outputs and model weights
+*.wav
+*.mp3
+*.flac
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.onnx
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Secrets and keys
+.env
+*.pem
+*.key
+
+# Python caches
+__pycache__/
+*.pyc

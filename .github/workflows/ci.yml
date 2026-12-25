@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check-hygiene:
+    name: Hygiene, Traceability & DCO
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate shell scripts syntax
+        run: bash -n scripts/*.sh
+
+      - name: Run traceability script self-test
+        run: bash scripts/check-traceability.sh --self-test
+
+      - name: Run repository hygiene checks
+        run: bash scripts/check-traceability.sh --repo .
+
+      - name: Verify PR body traceability and commit DCO sign-off
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          COMMIT_RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: |
+          bash scripts/check-traceability.sh
+          bash scripts/check-traceability.sh --repo .
+
+  rust-test:
+    name: Clippy & Workspace Tests
+    runs-on: ubuntu-latest
+    needs: check-hygiene
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run cargo clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run workspace unit and integration tests
+        run: cargo test --workspace
+
+      - name: Run property and fuzz tests
+        run: cargo test -p voicebox-core --test property_and_fuzz
+
+      - name: Run Genesis integration tests
+        run: cargo test -p voicebox-server --test calibre_integration

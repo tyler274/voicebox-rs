@@ -1,0 +1,52 @@
+[package]
+name = "voicebox-engines"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["cpu"]
+cpu = []
+wgpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck"]
+cudarc = ["dep:libloading"]
+cuda = ["candle-core/cuda", "candle-nn/cuda"]
+cutile = ["dep:cutile", "dep:cutile-kernels", "dep:cuda-core", "dep:cuda-async"]
+cuda-oxide = []
+all-gpu = ["wgpu", "cudarc"]
+
+[dependencies]
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+candle-core = { workspace = true }
+candle-nn = { workspace = true }
+half = { workspace = true }
+safetensors = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokenizers = { workspace = true }
+tracing = { workspace = true }
+voicebox-core = { workspace = true }
+
+# Optional WGPU (Vulkan / DX12 / Metal) compute backend
+wgpu = { version = "30", optional = true }
+pollster = { version = "0.4", optional = true }
+bytemuck = { version = "1.25", features = ["derive"], optional = true }
+
+# Optional dynamic CUDA Driver API (`libcuda.so.1` + optional `libnvrtc.so`) backend
+libloading = { version = "0.9", optional = true }
+
+# Optional official NVIDIA cuda-rust (cutile-rs) backend (requires tileiras 13.4+)
+cuda-core = { git = "https://github.com/NVIDIA/cuda-rust", rev = "6450374d9b346a46c0de11f283ebd4d8db036622", optional = true }
+cuda-async = { git = "https://github.com/NVIDIA/cuda-rust", rev = "6450374d9b346a46c0de11f283ebd4d8db036622", optional = true }
+cutile = { git = "https://github.com/NVIDIA/cuda-rust", rev = "6450374d9b346a46c0de11f283ebd4d8db036622", optional = true }
+cutile-kernels = { git = "https://github.com/NVIDIA/cuda-rust", rev = "6450374d9b346a46c0de11f283ebd4d8db036622", optional = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+tokio = { workspace = true }
+
+[[bin]]
+name = "bench_backends"
+path = "src/bin/bench_backends.rs"
